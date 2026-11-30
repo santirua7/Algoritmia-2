@@ -227,3 +227,57 @@ Para comprobar la validez de los algoritmos implementados con ciclos `for...of`,
 * **¿Qué transformo?** Normalizo el nombre del producto (`.trim().toLowerCase()`), convierto el diccionario en un arreglo de pares `[producto, totalDinero]` con `Object.entries()`, copio con `[...]` para no mutar el original, y ordeno descendentemente con `.sort((a, b) => b[1] - a[1])`.
 * **¿Qué acumulo?** Primero acumulo el dinero total por producto en un diccionario; luego ordeno esos totales de mayor a menor.
 * **¿Cómo agrupo?** Agrupa primero por producto normalizado (sumando ingresos) y luego ordena y recorta los `k` grupos con mayor facturación.
+
+Los errores reportados por la gerente son:
+
+1.Ciudades duplicadas en la agrupacion por ciudad (no diferencia mayusculas de minusculas o espacios).
+2. NaN en el ticket promedio cuando se consulta un dia sin ventas (arreglo vacio o transacciones invalidas).
+
+1. Ciudades duplicadas
+  Sintoma: Al Agrupar las ventas por ciudad, aparece la misma ciudad repetida mas de una vez.
+
+  Entrada que lo produce: un arreglo de ventas donde la propiedad ciudad tiene variaciones de mayusculas al inicio y/o espacios.
+
+  Hipotesis: Debido a que venta.ciudad no esta normalizado, javascript trata las mayusculas o espacios como caracteres diferentes.
+
+  Prueba realizada: Se evalua totalPorCiudad(ventasCiudadesDuplicadas) en analitica.js.
+  
+  Causa: No se normalizo el texto al construir o consultar las claves de agrupacion por ciudad.
+
+  Correccion: Normalizar cada ciudad con venta.ciudad.trim().toLowerCase() antes de inicializar, comparar o sumar en el objeto acumulador dentro de totalPorCiudad(ventas).
+
+  Demostracion:
+
+  const ventasCiudadesDuplicadas = [
+  { producto: "Café", cantidad: 2, precio: 15000, ciudad: "Medellín", fecha: "2026-11-10" },
+  { producto: "Café", cantidad: 1, precio: 15000, ciudad: " medellín", fecha: "2026-11-10" },
+  { producto: "Pan", cantidad: 3, precio: 5000, ciudad: "MEDELLÍN ", fecha: "2026-11-10" }
+];
+
+const resultadoCiudades = totalPorCiudad(ventasCiudadesDuplicadas);
+console.log(resultadoCiudades);
+// Salida esperada: { "medellín": 75000 }
+// (2*15000 + 1*15000 + 3*5000 = 30000 + 15000 + 15000 = 60000 -> ojo: 30000 + 15000 + 15000 = 60000)
+
+
+2. NaN en ticket promedio de un dia sin ventas
+  Sintoma: Al calcular el ticket promedio para una fecha sin ventas, el resultado era NaN, en lugar de mostrar 'cero'.
+
+  Entradaque lo produce: Un arreglo vacio o un arreglo donde ninguna venta.cantidad > 0.
+
+  Hipotesis: Al dividir acumuladorDinero/ transaccionesValidas, pero transacciones validas=0, acumuladorDinero=0, en javascript dividir 0 /0 produce NaN.
+
+  Prueba Realizada: Se llama ticketPromedio([]) y ticketPromedio(ventasDelDia(ventas, "2020-01-01")) sobre la implementación de analitica.js.
+
+  Causa: Dividir entre cero no esta definido (tiende a infinito).
+
+  Correccion: Verificar si transaccionesValidas === 0 antes de dividir y retornar 0 en ese caso, además de validar con Number.isFinite en el formateo.
+  
+  Demostracion:
+
+  const sinVentas = [];
+  const promedioSinVentas = ticketPromedio(sinVentas);
+
+  console.log("Promedio día sin ventas:", promedioSinVentas); // 0
+  console.log("Es NaN?:", Number.isNaN(promedioSinVentas));   // false
+  console.log("Formato COP:", formatoCOP(promedioSinVentas)); // "$ 0" (o "$0" según entorno)

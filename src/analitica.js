@@ -94,7 +94,7 @@ function unidadesVendidasM(ventas) {
 
 // 3. Ventas por ciudad con .filter() y .reduce() 
 function ventasPorCiudadM(ventas, ciudadBuscada) {
-    let ciudadLimpiaBuscada = ciudadBuscada.trim().toLowerCase();   //(ignorando mayúsculas y espacios)
+    let ciudadLimpiaBuscada = ciudadBuscada.trim().toLowerCase();
 
     return ventas
         .filter(venta => venta.cantidad > 0)
@@ -170,6 +170,20 @@ function topProductosPorValor(ventas, k) {
     return topK;
 }
 
+// Filtra y devuelve las ventas que corresponden a una fecha específica
+function ventasDelDia(ventas, fecha) {
+    if (!Array.isArray(ventas) || !fecha) {
+        return [];
+    }
+
+    const fechaLimpia = String(fecha).trim();
+
+    return ventas.filter((venta) => {
+        if (!venta || !venta.fecha) return false;
+        return String(venta.fecha).trim() === fechaLimpia;
+    });
+}
+
 // Exportamos las funciónes
 module.exports = {
     valorVenta,
@@ -183,5 +197,6 @@ module.exports = {
     ventasPorCiudadM,
     totalPorCiudad,
     unidadesPorProducto,
-    topProductosPorValor
+    topProductosPorValor,
+    ventasDelDia
 };
