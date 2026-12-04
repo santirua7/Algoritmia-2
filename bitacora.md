@@ -281,3 +281,210 @@ console.log(resultadoCiudades);
   console.log("Promedio día sin ventas:", promedioSinVentas); // 0
   console.log("Es NaN?:", Number.isNaN(promedioSinVentas));   // false
   console.log("Formato COP:", formatoCOP(promedioSinVentas)); // "$ 0" (o "$0" según entorno)
+
+
+  25/11/26
+
+  /////////////////////////DIA 2 SEMANA 1/////////////////////////////////////////////////////////
+
+  /* 
+.set(clave, valor) — Guardar o actualizar
+Agrega una nueva entrada con clave y valor. Si la clave ya existía, 
+sobrescribe su valor anterior; si no existía, la crea y devuelve el mismo Map 
+
+.has(clave) — Comprobar si existe
+Devuelve true si la clave está guardada en el Map, o false si no está. Es ideal 
+antes de insertar si no quieres sobrescribir un registro previo.
+
+.get(clave) — Leer el valor
+Devuelve el valor asociado a clave. Si la clave no existe en el Map, devuelve 
+undefined.
+
+.delete(clave) elimina solo la entrada de esa clave. Devuelve true si existía 
+y se borró, o false si no existía.
+
+.clear() vacía por completo el Map (deja size en 0).
+
+.size — Cantidad de elementos (propiedad)
+A diferencia de los anteriores, .size no lleva paréntesis porque es una 
+propiedad. Indica cuántos pares clave-valor hay guardados en ese momento.
+
+.keys(): devuelve las claves ("origen huila 500 g", etc.).
+
+.values(): devuelve solo los valores ({ producto: ..., precio: ... }).
+
+.entries(): devuelve pares [clave, valor].
+
+.forEach((valor, clave) => { ... }): recorre cada elemento (el primer 
+argumento es valor y el segundo es clave).
+
+//////////////////////////////////////////////////////////////////////////////
+
+Como leer la condicion de negacion
+
+¿Cómo se lee con los dos casos?
+Si la clave NO está en el mapa:
+
+mapa.has(clave) da false.
+
+!mapa.has(clave) invierte false y da true.
+
+Como la condición es true, sí entra al if y ejecuta mapa.set(...) para 
+guardarla por primera vez.
+
+Si la clave SÍ está en el mapa:
+
+mapa.has(clave) da true.
+
+!mapa.has(clave) invierte true y da false.
+
+Como la condición es false, no entra al if y no la vuelve a guardar.
+
+/////////////////////////////////////////////////////////////////////////////////////////
+
+Un truco para leerlo sin enredarte
+
+En vez de decir "si no tiene", cámbialo mentalmente a: "si aún no lo he registrado...":
+
+if (!mapa.has(clave)) { // "Si aún no he registrado esta clave..."
+  mapa.set(clave, ...);  // "...regístrala."
+}
+
+//////////////////////////////////////////////////////////////////////////////////////////
+
+*/
+
+{} (llaves): crea un objeto:  { visitas: 0 comparaciones: 0 }.
+[] (corchetes): crea un arreglo:  [1, 2, 3].
+
+
+## Antes de medir (n -> 10 * n)
+
+Supuesto: cada función recorre `ventas` de longitud `n` en un solo ciclo (`O(n)` / crecimiento lineal proporcional a `n`). Al multiplicar `n` por `10`, espero que las métricas que dependen de `n` también se multipliquen por `10`.
+
+1. `totalVendido`
+   - `visitas`: de `n` a `10 * n` (factor x10; se visita cada elemento una vez).
+   - `comparaciones`: `0` -> `0` (no realiza comparaciones condicionales en el recorrido).
+   - Total de operaciones contadas (`visitas + comparaciones`): de `n` a `10 * n` (factor x10).
+
+2. `ventaMayor`
+   - `visitas`: de `n` a `10 * n` (factor x10).
+   - `comparaciones`: de `n` a `10 * n` (factor x10; una comparación `montoActual > mayorMonto` por cada elemento).
+   - Total de operaciones contadas (`visitas + comparaciones`): de `2 * n` a `20 * n` (factor x10).
+
+3. `totalPorCiudad`
+   - `visitas`: de `n` a `10 * n` (factor x10).
+   - `comparaciones`: de `n` a `10 * n` (factor x10; una verificación `totalesPorCiudad.has(ciudad)` por cada elemento).
+   - Total de operaciones contadas (`visitas + comparaciones`): de `2 * n` a `20 * n` (factor x10).
+
+
+## Análisis de complejidad algorítmica — Medición (`n = 100` a `100.000`)
+
+### 1. Comparación entre predicciones y resultados
+* **Predicción inicial:** Se esperaba que `primeraVenta` mantuviera un costo prácticamente fijo sin importar el volumen de ventas, mientras que `totalVendido`, `ventaMayor` y `totalPorCiudad` aumentaran su cantidad de operaciones de forma proporcional al tamaño `n` del arreglo, sin llegar a un crecimiento cuadrático.
+* **Resultado observado:** Al ejecutar `src/medir.js` para `n = 100`, `1.000`, `10.000` y `100.000` sobre los datos sintéticos de ventas de café de especialidad y accesorios (`id`, `fecha`, `cliente`, `producto`, `ciudad`, `cantidad`, `precio`), los registros confirman la predicción: cada vez que `n` se multiplica por `10`, las operaciones de las tres funciones de recorrido se multiplican por `10`, mientras que `primeraVenta` se mantiene igual.
+* **Ajuste / observación:** No se presentó crecimiento cuadrático (`O(n²)`) en ninguna función porque ninguna anida recorridos completos sobre el arreglo de ventas. En `totalPorCiudad`, el procesamiento principal ocurre al recorrer las `n` ventas, y cualquier cierre posterior depende del número de ciudades distintas y no de `n`.
+
+### 2. Clasificación y justificación
+
+| Función | Clasificación | Comportamiento numérico (`100` → `100.000`) | Justificación con el código |
+| :--- | :--- | :--- | :--- |
+| `primeraVenta` | `O(1)` | Constante (`x1` al multiplicar `n` por `10`; p. ej., `2` operaciones en cada `n`: `1` comparación y `1` visita) | Verifica si el arreglo es válido y tiene elementos y retorna `ventas[0]` directamente; no contiene bucles que dependan de `n`. |
+| `totalVendido` | `O(n)` | Lineal (`x10` al multiplicar `n` por `10`; p. ej., `100` → `1.000` → `10.000` → `100.000`) | Recorre el arreglo de `n` ventas una sola vez ejecutando un número constante de pasos por cada registro (`cantidad` y `precio`). |
+| `ventaMayor` | `O(n)` | Lineal (`x10` al multiplicar `n` por `10`; p. ej., `200` → `2.000` → `20.000` → `200.000` sumando visitas y comparaciones) | Itera una vez por las `n` ventas comparando el monto de cada venta contra el mayor acumulado hasta el momento. |
+| `totalPorCiudad` | `O(n)` | Lineal (`x10` al multiplicar `n` por `10`; escala proporcionalmente con `n`) | Recorre las `n` ventas acumulando totales por `ciudad` en tiempo promedio constante por elemento en un solo pase principal. |
+
+
+*****Para el minireto 6 se realizaron las purebas en explorar.js********
+
+
+### Traza de un arreglo de 5 ventas (`n = 5`)
+
+Dado un arreglo `ventas = [v0, v1, v2, v3, v4]` (índices del `0` al `4`), la función recorre los pares `(i, j)` con `j = i + 1` y compara `ventas[i].cliente === ventas[j].cliente`:
+
+- **`i = 0`** (`j` de `1` a `4` → **4 comparaciones**):
+  1. `(0, 1)` → `ventas[0].cliente === ventas[1].cliente`
+  2. `(0, 2)` → `ventas[0].cliente === ventas[2].cliente`
+  3. `(0, 3)` → `ventas[0].cliente === ventas[3].cliente`
+  4. `(0, 4)` → `ventas[0].cliente === ventas[4].cliente`
+- **`i = 1`** (`j` de `2` a `4` → **3 comparaciones**):
+  5. `(1, 2)` → `ventas[1].cliente === ventas[2].cliente`
+  6. `(1, 3)` → `ventas[1].cliente === ventas[3].cliente`
+  7. `(1, 4)` → `ventas[1].cliente === ventas[4].cliente`
+- **`i = 2`** (`j` de `3` a `4` → **2 comparaciones**):
+  8. `(2, 3)` → `ventas[2].cliente === ventas[3].cliente`
+  9. `(2, 4)` → `ventas[2].cliente === ventas[4].cliente`
+- **`i = 3`** (`j` de `4` a `4` → **1 comparación**):
+  10. `(3, 4)` → `ventas[3].cliente === ventas[4].cliente`
+- **`i = 4`** (`j` inicia en `5`, no entra al ciclo interno → **0 comparaciones**).
+
+**Total para `n = 5`:** `4 + 3 + 2 + 1 + 0 = 10` comparaciones.
+
+---
+
+### Generalización
+
+Para un arreglo de tamaño `n`, el ciclo interno ejecuta `(n - 1)` comparaciones cuando `i = 0`, `(n - 2)` cuando `i = 1`, y así sucesivamente hasta `1` comparación cuando `i = n - 2`.
+
+La cantidad total de comparaciones entre pares `(i, j)` es:
+
+\text{Comparaciones}(n) = (n - 1) + (n - 2) + \dots + 2 + 1 = \frac{n(n - 1)}{2}
+
+Al desarrollar la expresión:
+
+$\frac{n^2 - n}{2}$
+
+El término dominante es n^2, por lo que la función tiene una complejidad temporal cuadrática **$O(n^2)$** (sin contar las búsquedas adicionales que realiza `!recurrentes.includes(...)` cada vez que encuentra una coincidencia)[cite: 1].
+
+
+| Tamaño (`n`) | Comparaciones pares `(i, j)` (`n*(n-1)/2`) | Tiempo medido (`console.timeEnd`) | Relación real respecto al `n` anterior |
+| --- | --- | --- | --- |
+| 1.000 | 499.500 | 24.902 ms | — |
+| 2.000 | 1.999.000 | 36.405 ms | ~1.46x |
+| 4.000 | 7.998.000 | 94.108 ms | ~2.59x |
+| 8.000 | 31.996.000 | 388.536 ms | ~4.13x |
+| 16.000 | 127.992.000 | 1.393 s (1.393 ms) | ~3.59x |
+
+### Análisis al duplicar `n` y relación con $O(n^2)$
+
+En una complejidad cuadrática $O(n^2)$, duplicar el tamaño de entrada `n` multiplica aproximadamente por **4** el trabajo principal (el número de pares `(i, j)` crece de forma cuadrática).
+
+- **Tramos pequeños (`1.000` → `2.000`: `~1.46x` y `2.000` → `4.000`: `~2.59x`):** el factor es inferior a `4x` porque influyen costos fijos iniciales de ejecución/JIT del motor JavaScript frente a cantidades relativamente bajas de iteraciones.
+- **Tramos mayores (`4.000` → `8.000`: `~4.13x` y `8.000` → `16.000`: `~3.59x`):** el crecimiento se aproxima al comportamiento cuadrático teórico (~4x al duplicar `n`), haciendo que el tiempo suba de decenas de milisegundos a más de `1.3 s` en `16.000` registros.
+
+Esto evidencia que el cuello de botella es estructural ($O(n^2)$ por los ciclos anidados y búsquedas repetidas) y no solo un detalle menor de sintaxis.
+
+
+
+### Estimación de tiempos para `100.000` y `1.000.000` de ventas
+
+Dado que la función tiene complejidad cuadrática $O(n^2)$, el tiempo escala aproximadamente con el cuadrado del tamaño de entrada ($T(n) \propto n^2$). Usando como base la medición de `n = 16.000` (`1.393 s`):
+
+1. **Para `n = 100.000`:**
+   - Factor de escala respecto a `16.000`: $(100.000 / 16.000)^2 = (6.25)^2 = 39.0625\times$
+   - **Tiempo estimado:** $1.393\text{ s} \times 39.0625 \approx \mathbf{54.4\text{ segundos}}$ *(menor a 2 minutos, por lo tanto es viable ejecutarlo).*
+   - **Tiempo real medido (`n = 100.000`):** _[pegar aquí el resultado de `console.timeEnd`]_
+
+2. **Para `n = 1.000.000`:**
+   - Factor de escala respecto a `16.000`: $(1.000.000 / 16.000)^2 = (62.5)^2 = 3.906.25\times$
+   - **Tiempo estimado:** $1.393\text{ s} \times 3.906.25 \approx 5.441\text{ segundos} \approx \mathbf{90.7\text{ minutos}}\ (\approx 1\text{ hora y } 31\text{ minutos})$.
+
+**Conclusión:** Con volúmenes anuales grandes, la implementación $O(n^2)$ deja de ser viable en producción, pasando de milisegundos en pruebas pequeñas a casi un minuto con `100.000` registros y más de una hora y media con `1.000.000`.
+
+
+
+### Costo oculto: `recurrentes.includes()` en el peor caso
+
+Dentro del ciclo interno, cuando `ventas[i].cliente === ventas[j].cliente`, la expresión `!recurrentes.includes(ventas[i].cliente)` ejecuta una búsqueda lineal sobre el arreglo `recurrentes` para evitar duplicados[cite: 1].
+
+- **Qué ocurre por dentro:** `.includes()` recorre `recurrentes` elemento por elemento hasta encontrar el valor o llegar al final, añadiendo un costo de hasta $O(k)$ por cada coincidencia (siendo `k` la longitud actual de `recurrentes`, acotada en el peor caso por `n`).
+- **Impacto en el peor caso:** además del costo cuadrático $O(n^2)$ de los ciclos anidados `i` y `j`, cada coincidencia adicional implica escanear `recurrentes`[cite: 1]. En un escenario extremo donde se produzcan coincidencias de forma repetida mientras `recurrentes` alcanza un tamaño proporcional a `n`, el número total de operaciones elementales escala hasta **$O(n^3)$** en el peor caso teórico (y en general aumenta conforme crece la cantidad de clientes recurrentes).
+- **Por qué es clave para optimizar:** eliminar el doble ciclo y reemplazar la verificación lineal por una estructura de acceso promedio $O(1)$ (como un `Map` o `Set`) elimina tanto el $O(n^2)$ de pares como el escaneo repetido de `recurrentes`.
+
+### Conclusión para la gerencia
+
+El reporte de clientes recurrentes funciona sin problema con pocos datos, pero se vuelve lento con el historial anual porque la forma actual de calcularlo compara cada venta con todas las ventas posteriores y, cada vez que encuentra un cliente repetido, revisa toda la lista de clientes ya guardados para asegurarse de no anotarlo dos veces[cite: 1].
+
+Con pocas ventas ese trabajo adicional casi no se nota, pero al acumular registros de todo el año la cantidad de revisiones crece de forma desproporcionada: algo que toma milisegundos o un par de segundos en pruebas pequeñas puede tardar cerca de un minuto con 100.000 ventas y más de una hora con 1.000.000[cite: 3].
+
+En conclusión, el problema no está en la información ni en el equipo, sino en que el cálculo actual repite demasiadas comprobaciones a medida que aumenta el tamaño del historial[cite: 1]. Cambiando el enfoque para contabilizar las compras de cada cliente en un solo recorrido, el reporte podrá calcularse de forma rápida y estable incluso con volúmenes grandes.

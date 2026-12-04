@@ -8,7 +8,8 @@ const {
     unidadesPorProducto,
     topProductosPorValor,
     ventasDelDia,
-    valorVenta
+    valorVenta,
+    totalVendido
 } = require('./analitica');
 
 function formatoCOP(valor=0){
@@ -40,21 +41,22 @@ imprimirFila("Total ventas: ", formatoCOP(totalVendidoM(ventas)));
 imprimirFila("Total unidades vendidas: ", unidadesVendidasM(ventas));
 imprimirFila("Ticket promedio: ", formatoCOP(ticketPromedio(ventas)));
 
-
+const montoVentaMayor = calcularMontoVentaMayor(ventas);
 
 console.log("--- 1. RESUMEN GENERAL ---");
 
 console.log(`Total vendido:     ${formatoCOP(totalVendidoM(ventas))}`);
 console.log(`Unidades vendidas: ${unidadesVendidasM(ventas)}`);
 console.log(`Ticket promedio:   ${formatoCOP(ticketPromedio(ventas))} `);
-console.log(`Venta mayor:       ${typeof ventaMayor(ventas) === "object" && ventaMayor(ventas) !== null ? formatoCOP(ventaMayor(ventas).cantidad ?? 0) : formatoCOP(ventaMayor(ventas))}`);  //operador ternario, "¿mayorVenta es un objeto real (y no null)?"
+console.log(`Venta mayor:       ${formatoCOP(montoVentaMayor)}`);  
+//operador ternario, "¿mayorVenta es un objeto real (y no null)?"
 console.log("");
 
 //2. Ventas por ciudad
 imprimirEncabezado("2. Ventas por ciudad");
 imprimirFila("Ciudad", "Total Vendido", 24, 22);
 console.log("-".repeat(49));
-for(const [ciudad, total] of Object.entries(totalPorCiudad(ventas))){
+for(const [ciudad, total] of totalPorCiudad(ventas)){
     imprimirFila(ciudad, formatoCOP(total), 24,22);
 }
 
@@ -81,7 +83,7 @@ function calcularMontoVentaMayor(listaVentas) {
 function imprimirResumenDia(titulo, listaVentas){
     imprimirEncabezado(titulo);
     imprimirFila("Total vendido", formatoCOP(totalVendidoM(listaVentas)), 28, 20);
-    imprimirFila("{Unidades vendidas", `${unidadesVendidasM(listaVentas)} und.`, 28,20);
+    imprimirFila("Unidades vendidas", `${unidadesVendidasM(listaVentas)} und.`, 28,20);
     imprimirFila("Ticket promedio", formatoCOP(ticketPromedio(listaVentas)), 28, 20);
     imprimirFila("Venta Mayor", formatoCOP(calcularMontoVentaMayor(listaVentas)), 28, 20);
 }
@@ -90,3 +92,17 @@ const fechaConVentas = "2026-09-04";
 const fechaSinVentas = "2020-01-01";
 imprimirResumenDia(`Resumen dia con ventas (${fechaConVentas})`, ventasDelDia(ventas, fechaConVentas));
 imprimirResumenDia(`Resumen dia sin ventas (${fechaSinVentas})`, ventasDelDia(ventas, fechaSinVentas));
+
+
+const cTotal ={};
+const total = totalVendido(ventas, cTotal);
+
+const cMayor = {};
+const mayor = ventaMayor(ventas, cMayor);
+
+const cCiudad = {};
+const porCiudad = totalPorCiudad(ventas, cCiudad);
+
+console.log("Total vendido:", total, "|Contador: ", cTotal);
+console.log("Venta mayor", mayor, "| Contador: ", cMayor);
+console.log("Por ciudad", Object.fromEntries(porCiudad), "| Contador: ", cCiudad);//Object.fromEntries convierte el map en un objeto plano

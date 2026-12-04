@@ -4,17 +4,6 @@ function valorVenta(venta) {
     return venta.cantidad * venta.precio;
 }
 
-// 1. Calcula el total vendido en dinero        
-function totalVendido(ventas) {
-    let acumulador = 0;
-    for (let venta of ventas) {         //para leer el for: "Para cada venta (en singular) que esté de (of) la lista ventas (en plural)... haz algo."
-        if (venta.cantidad > 0) {
-            acumulador += valorVenta(venta);
-        }
-    }
-    return acumulador;
-}
-
 // 2. Calcula el total de unidades físicas vendidas
 function unidadesVendidas(ventas) {
     let totalUnidades = 0;
@@ -24,24 +13,6 @@ function unidadesVendidas(ventas) {
         }
     }
     return totalUnidades;
-}
-
-// 3. Encuentra la venta mayor y devuelve el objeto/registro completo
-function ventaMayor(ventas) {
-    let mayorValor = -1;
-    let registroMaximo = null;
-
-    for (let venta of ventas) {
-        if (venta.cantidad > 0) {
-            let valorActual = valorVenta(venta);
-            
-            if (valorActual > mayorValor) {
-                mayorValor = valorActual;
-                registroMaximo = venta; // Se guarda el objeto entero
-            }
-        }
-    }
-    return registroMaximo;
 }
 
 // 4. Ticket promedio
@@ -102,25 +73,6 @@ function ventasPorCiudadM(ventas, ciudadBuscada) {
         .reduce((acumulador, venta) => acumulador + valorVenta(venta), 0);
 }
 
-// 6. Devuelve un objeto con el total vendido por cada ciudad (agrupando y normalizando)
-function totalPorCiudad(ventas) {
-    return ventas
-        .filter(venta => venta.cantidad > 0) // Ignoramos ventas con cantidad 0
-        .reduce((acumulador, venta) => {
-            // Normalizamos el nombre de la ciudad (quitamos espacios y pasamos a minúsculas, o capitalizado)
-            let ciudadLimpia = venta.ciudad.trim().toLowerCase();
-
-            // Si la ciudad aún no existe en nuestro objeto acumulador, la inicializamos en 0
-            if (!acumulador[ciudadLimpia]) {
-                acumulador[ciudadLimpia] = 0;
-            }
-
-            // Sumamos el valor de la venta a la ciudad correspondiente
-            acumulador[ciudadLimpia] += valorVenta(venta);
-
-            return acumulador;
-        }, {}); // Iniciamos con un objeto vacío {}
-}
 // 7. Devuelve un objeto con el total de unidades vendidas agrupadas por producto
 function unidadesPorProducto(ventas) {
     return ventas
@@ -184,7 +136,109 @@ function ventasDelDia(ventas, fecha) {
     });
 }
 
-// Exportamos las funciónes
+///////////////////////IMPLEMENTACION INSTRUMENTADA//////////////////
+
+function asegurarContador(contador){
+    if (typeof contador.visitas !== "number") contador.visitas = 0;
+    if (typeof contador.comparaciones !== "number") contador.comparaciones = 0;
+    return contador;
+}
+
+function totalVendido(ventas,  contador = {}){
+
+    const stats = asegurarContador(contador);
+    let total = 0;
+
+    for (let i = 0; i < ventas.length; i++) {
+        const venta = ventas[i];
+        stats.visitas +=1;
+
+        const cantidad = Number(venta.cantidad) || 0;
+        const precio = Number(venta.precio) || 0;
+        total += cantidad * precio;
+    }
+    return total;
+}
+
+function ventaMayor(ventas, contador = {}){
+    const stats = asegurarContador(contador);
+    let mejorVenta = null;
+    let mayorMonto= -Infinity;
+
+    for (let i=0; i < ventas.length; i++){
+        const venta = ventas[i];
+        stats.visitas += 1;
+
+        const montoActual = (Number(venta.cantidad) || 0) * (Number(venta.precio) || 0);
+
+        stats.comparaciones += 1;
+        if (montoActual > mayorMonto) {
+            mayorMonto = montoActual;
+            mejorVenta = venta;
+        }
+    }
+
+    return mejorVenta;
+}
+
+function  totalPorCiudad(ventas, contador = {}){
+    const stats = asegurarContador(contador);
+    const totalesPorCiudad = new Map();
+
+    for (let i = 0; i < ventas.length; i++){
+        const venta = ventas[i];
+        stats.visitas += 1;
+
+        const ciudad = venta.ciudad ?? "Sin ciudad"; // operador ?? (nullish coalescing), verifica si el dato que entra es null o undifined.
+        const monto = (Number(venta.cantidad) || 0 )*(Number(venta.precio) || 0);
+
+        stats.comparaciones += 1;
+        if (totalesPorCiudad.has(ciudad)){ //si la ciudad ya esta registrada.
+            totalesPorCiudad.set(ciudad, totalesPorCiudad.get(ciudad) + monto);
+        } else {
+            totalesPorCiudad.set(ciudad, monto);
+        }
+    }
+
+    return totalesPorCiudad;
+}
+
+function clientesRecurrentes(ventas) {
+  const recurrentes = [];
+  for (let i = 0; i < ventas.length; i++) {
+    for (let j = i + 1; j < ventas.length; j++) {
+      if (
+        ventas[i].cliente === ventas[j].cliente &&
+        !recurrentes.includes(ventas[i].cliente)
+      ) {
+        recurrentes.push(ventas[i].cliente);
+      }
+    }
+  }
+  return recurrentes;
+}
+
+function generarVentas(n) {
+  const lista = [];
+  for (let i = 0; i < n; i++) {
+    // Genera clientes variados y algunos recurrentes
+    const idCliente = i % 7 === 0 ? `C${String((i % 20) + 1).padStart(2, "0")}` : `U${i}`;
+    lista.push({ id: i + 1, cliente: idCliente, monto: 10000 + (i % 50) * 1000 });
+  }
+  return lista;
+}
+
+const tamanios = [1000, 2000, 4000, 8000, 16000];
+
+for (const n of tamanios) {
+  const muestra = generarVentas(n);
+  const etiqueta = `clientesRecurrentes n=${n}`;
+  console.time(etiqueta);
+  clientesRecurrentes(muestra);
+  console.timeEnd(etiqueta);
+}
+
+
 module.exports = {
     valorVenta,
     totalVendido,
@@ -198,5 +252,7 @@ module.exports = {
     totalPorCiudad,
     unidadesPorProducto,
     topProductosPorValor,
-    ventasDelDia
+    ventasDelDia,
+    asegurarContador,
+    clientesRecurrentes
 };

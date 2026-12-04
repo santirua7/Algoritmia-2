@@ -6,23 +6,9 @@ const {
     unidadesVendidas,
     ventaMayor,
     ticketPromedio,
-    ventasPorCiudad
+    ventasPorCiudad,
+    clientesRecurrentes
 } = require('./analitica');
-/*
-console.log("=== CANTIDAD DE REGISTROS ===");
-console.log(ventas.length);
-
-console.log("\n=== PRIMER REGISTRO ===");
-console.log(ventas[0]);
-
-console.log("\n=== ÚLTIMO REGISTRO ===");
-console.log(ventas[ventas.length - 1]);
-
-console.log("\n=== PRODUCTO EN LA POSICIÓN 4 (Índice 4) ===");  
-console.log(ventas[4].producto); 
-
-console.log("\n=== TABLA COMPLETA DE VENTAS ===");
-console.table(ventas); */
 
 const arregloCompleto = ventas;
 
@@ -51,3 +37,14 @@ console.log("Venta mayor:", ventaMayor(arregloVacio));
 console.log("Ticket promedio:", ticketPromedio(arregloVacio));
 console.log("Ventas en Medellín:", ventasPorCiudad(arregloVacio, "Medellín"));
 
+///////////////////////Prueba de los datos///////////////////////////////
+
+const resultado = clientesRecurrentes(ventas);
+console.log("Clientes recurrentes (Día 1):", resultado);
+
+const esperados = ["C01", "C02", "C03"];
+const coincide =
+  resultado.length === esperados.length &&
+  esperados.every((c) => resultado.includes(c));
+
+console.log("¿Verificación correcta?:", coincide);
