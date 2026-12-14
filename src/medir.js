@@ -4,6 +4,9 @@ const {
   totalVendido,
   ventaMayor,
   totalPorCiudad,
+  clientesRecurrentes,
+  clientesRecurrentesSet,
+  clientesRecurrentesMap
 } = require("./analitica");
 
 function asegurarContador(contador) {
@@ -54,6 +57,54 @@ function generarVentas(n) {
 
   return ventas;
 }
+
+function medirFuncion(fn, datos) {
+    const inicio = performance.now();
+    const resultado = fn(datos);
+    const fin = performance.now();
+    return {
+        ms: Number((fin - inicio).toFixed(3)),
+        cantidad: Array.isArray(resultado) ? resultado.length : 0
+    };
+}
+
+function ejecutarBenchmark(tamanos = [1000, 10000, 100000], limiteOriginal = 20000) {
+    const filas = [];
+
+    for (const n of tamanos) {
+        const dataset = generarVentas(n);
+
+        let originalInfo;
+        if (n <= limiteOriginal) {
+            const m = medirFuncion(clientesRecurrentes, dataset);
+            originalInfo = `${m.ms} ms (${m.cantidad})`;
+        } else {
+            originalInfo = `Omitido (> ${limiteOriginal} por O(n²))`;
+        }
+
+        const setInfo = medirFuncion(clientesRecurrentesSet, dataset);
+        const mapInfo = medirFuncion(clientesRecurrentesMap, dataset);
+
+        filas.push({
+            n,
+            original: originalInfo,
+            set: `${setInfo.ms} ms (${setInfo.cantidad})`,
+            map: `${mapInfo.ms} ms (${mapInfo.cantidad})`
+        });
+    }
+
+    console.table(filas);
+
+    console.log("\n--- Tabla Markdown para documentar ---\n");
+    console.log("| Ventas (n) | Original O(n²) | Set O(n) | Map O(n) |");
+    console.log("| --- | --- | --- | --- |");
+    for (const f of filas) {
+        console.log(`| ${f.n.toLocaleString("es-CO")} | ${f.original} | ${f.set} | ${f.map} |`);
+    }
+}
+
+ejecutarBenchmark([1000, 10000, 100000], 20000);
+
 
 function medirOperaciones() {
   const tamanos = [100, 1000, 10000, 100000];

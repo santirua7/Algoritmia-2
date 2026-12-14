@@ -488,3 +488,126 @@ El reporte de clientes recurrentes funciona sin problema con pocos datos, pero s
 Con pocas ventas ese trabajo adicional casi no se nota, pero al acumular registros de todo el año la cantidad de revisiones crece de forma desproporcionada: algo que toma milisegundos o un par de segundos en pruebas pequeñas puede tardar cerca de un minuto con 100.000 ventas y más de una hora con 1.000.000[cite: 3].
 
 En conclusión, el problema no está en la información ni en el equipo, sino en que el cálculo actual repite demasiadas comprobaciones a medida que aumenta el tamaño del historial[cite: 1]. Cambiando el enfoque para contabilizar las compras de cada cliente en un solo recorrido, el reporte podrá calcularse de forma rápida y estable incluso con volúmenes grandes.
+
+
+02-12-2026
+
+## MiniReto 9 — Optimización de clientes recurrentes
+
+### 1. Entender el problema
+- **Objetivo:** Obtener el listado de clientes que han realizado más de una compra (2 o más transacciones) dentro del historial de ventas de Café Origen.
+- **Entradas:** Un arreglo de objetos `ventas` de tamaño "n"(con capacidad de escalar hasta 100.000 registros), donde cada registro contiene el identificador del cliente ( ejemplo, `clienteId` o `cliente`).
+- **Salidas:** Un arreglo con los identificadores únicos de los clientes recurrentes (sin valores repetidos).
+- **Restricciones:**
+  - Debe ejecutarse en tiempo lineal O(n) o mejor para procesar $100.000$ ventas en segundos y cumplir los tiempos exigidos por el marketplace.
+  - No se debe mutar el arreglo original de `ventas`.
+  - Cada cliente recurrente debe aparecer una única vez en la salida, sin importar cuántas compras adicionales haya realizado.
+
+### 2. Ejemplos y casos borde
+- **Caso normal:**
+  - **Entrada:** `[{ clienteId: "C1" }, { clienteId: "C2" }, { clienteId: "C1" }, { clienteId: "C3" }, { clienteId: "C1" }]`
+  - **Salida:** `["C1"]` (`C1` aparece 3 veces; `C2` y `C3` solo 1 vez).
+- **Caso borde 1 — Arreglo vacío:**
+  - **Entrada:** `[]`
+  - **Salida:** `[]`
+- **Caso borde 2 — Un solo registro:**
+  - **Entrada:** `[{ clienteId: "C1" }]`
+  - **Salida:** `[]` (con una sola compra ningún cliente puede ser recurrente).
+- **Caso borde 3 — Todos los clientes son únicos:**
+  - **Entrada:** `[{ clienteId: "C1" }, { clienteId: "C2" }, { clienteId: "C3" }]`
+  - **Salida:** `[]`
+- **Caso borde 4 — Todos los registros pertenecen al mismo cliente:**
+  - **Entrada:** `[{ clienteId: "C1" }, { clienteId: "C1" }, { clienteId: "C1" }]`
+  - **Salida:** `["C1"]` (evita duplicados en el resultado final).
+
+### 3. Fuerza bruta y su complejidad
+- **Enfoque actual (v0.1 / v0.2):** Para cada venta $i$, recorrer nuevamente el arreglo mediante ciclos anidados (o métodos de búsqueda lineal como `.filter()`, `.includes()` o `.indexOf()` dentro de un bucle) para comprobar si el mismo cliente se repite y verificar si ya fue incluido en el arreglo de salida.
+- **Complejidad temporal:** $O(n^2)$. Para $n = 100.000$ ventas se llegan a ejecutar hasta $\approx 10^{10}$ operaciones en el peor caso, lo que degrada severamente el tiempo de respuesta.
+- **Complejidad espacial:** $O(k)$, donde $k$ representa la cantidad de clientes recurrentes almacenados en la salida ($k \le n/2$).
+
+### 4. Idea de optimización
+- **Método aplicado:** Uso de conjuntos (`Set`) para búsquedas e inserciones en tiempo constante promedio $O(1)$, reduciendo el recorrido a una sola pasada lineal.
+- **Estrategia:**
+  1. Instanciar dos conjuntos: `vistos` (para registrar cada cliente en su primera aparición) y `recurrentes` (para almacenar únicamente los clientes que ya existían en `vistos`).
+  2. Recorrer el arreglo `ventas` una sola vez: si `vistos.has(clienteId)` es verdadero, agregar el ID a `recurrentes`; de lo contrario, agregarlo a `vistos`.
+  3. Convertir `recurrentes` a arreglo (`[...recurrentes]`) y retornarlo.
+- **Nueva complejidad:**
+  - **Temporal:** $O(n)$ (un único recorrido sobre los $n$ elementos con operaciones de acceso $O(1)$ promedio).
+  - **Espacial:** $O(u)$, donde $u$ es el número de clientes únicos ($u \le n$).
+
+
+  ### 5. Intercambio entre tiempo y memoria (Time-Space Tradeoff)
+
+- **Qué se gana en tiempo:** Al usar `Set` o `Map`, las consultas e inserciones por cliente pasan de recorrer arreglos de forma repetida a operar en tiempo constante promedio $O(1)$. Con una sola pasada sobre los datos, el tiempo total de ejecución se vuelve lineal $O(n)$, permitiendo procesar grandes volúmenes (como $100.000$ ventas) en un tiempo mucho menor que la versión cuadrática original $O(n^2)$[cite: 1, 2].
+- **Qué se consume en memoria:** A diferencia del enfoque original (que solo almacenaba el arreglo de clientes recurrentes con costo espacial $O(k)$, donde $k \le n/2$), la nueva solución mantiene estructuras auxiliares en memoria (`vistos` y `recurrentes` en `Set`, o un `Map` de frecuencias por cliente). Su costo espacial es $O(u)$, donde $u$ es la cantidad de clientes únicos ($u \le n$).
+- **Decisión de ingeniería:** En el peor caso, si todas las $n$ ventas pertenecen a clientes distintos, las estructuras auxiliares crecen proporcionalmente a $n$. Sin embargo, para el objetivo de Café Origen —cumplir los tiempos del marketplace y responder en tiempo lineal o mejor con $100.000$ ventas—, invertir algo de memoria adicional para eliminar los recorridos cuadráticos es un intercambio altamente favorable y necesario[cite: 1, 2].
+
+
+### 6. Clasificación de complejidad — MiniReto 10 (Combos y frecuencias)
+
+| Función | Complejidad temporal | Complejidad espacial adicional | Enfoque y estructura |
+| :--- | :---: | :---: | :--- |
+| `comboRegaloOptimizado(catalogo, valor)` | $O(n)$ | $O(u)$ | Una pasada verificando `valor - precio` en un `Map` ($O(1)$ promedio) |
+| `productoEstrellaPorCiudad(ventas)` | $O(n + c \cdot p)$ $\approx O(n)$ | $O(c \cdot p)$ | `Map` por ciudad con `Map` interno de frecuencias por producto y búsqueda de máximo |
+| `primerClienteUnico(ventas)` | $O(n)$ | $O(u)$ | Dos pasadas lineales: conteo en `Map` y selección del primero con frecuencia `1` |
+
+- **`comboRegaloOptimizado(catalogo, valor)`:** Recorre una vez los $n$ productos del catálogo y realiza consultas/inserciones en tiempo constante promedio $O(1)$ sobre un `Map` de precios ya vistos ($u \le n$ precios únicos).
+- **`productoEstrellaPorCiudad(ventas)`:** Contabiliza las ventas en una pasada sobre las $n$ transacciones y luego evalúa los productos por ciudad ($c$ ciudades, $p$ productos promedio por ciudad), manteniendo un orden lineal respecto al volumen de registros en los casos habituales.
+- **`primerClienteUnico(ventas)`:** Ejecuta dos recorridos secuenciales de tamaño $n$: el primero acumula frecuencias por cliente en un `Map` ($u \le n$ clientes únicos) y el segundo respeta el orden del historial para retornar el primero con exactamente una compra.
+
+
+### 7. Traza visual: tres primeras posiciones de la ventana (k = 7)
+
+Valores en miles de pesos sobre `ventasDiarias`:
+`[320, 410, 280, 390, 510, 620, 700, 300, 290, 450, ...]`
+
+```text
+Posición 0 (inicio = 0 | índices 0..6)  -> Total: 3.230
+[ 320 | 410 | 280 | 390 | 510 | 620 | 700 ]  300   290   450 ...
+  ▲                                      ▲
+ sale                                 entra (ventana inicial)
+
+Posición 1 (inicio = 1 | índices 1..7)  -> Total: 3.210  (3.230 - 320 + 300)
+  320  [ 410 | 280 | 390 | 510 | 620 | 700 | 300 ]  290   450 ...
+         ▲                                      ▲
+        sale                                  entra
+
+Posición 2 (inicio = 2 | índices 2..8)  -> Total: 3.090  (3.210 - 410 + 290)
+  320    410  [ 280 | 390 | 510 | 620 | 700 | 300 | 290 ]  450 ...
+                ▲                                      ▲
+               sale                                  entra
+
+
+### 8. Traza de dos punteros — `parMasCercano(precios, 100000)`
+
+Arreglo ordenado (`n = 8`):
+`índice:   0      1      2      3      4      5      6       7`
+`precio: [18000, 26000, 35000, 42000, 45000, 79000, 95000, 120000]`
+
+Estado inicial: `izq = 0` (`18000`), `der = 7` (`120000`), `mejorSuma = -Infinity`, `mejorPar = null`.
+
+| Paso | `izq` (`precio[izq]`) | `der` (`precio[der]`) | `suma` | ¿`suma <= 100000`? | Acción y actualización |
+| :---: | :---: | :---: | :---: | :---: | :--- |
+| 1 | `0` (`18000`) | `7` (`120000`) | `138000` | No (`> 100000`) | Excede presupuesto → `der--` (`der = 6`) |
+| 2 | `0` (`18000`) | `6` (`95000`) | `113000` | No (`> 100000`) | Excede presupuesto → `der--` (`der = 5`) |
+| 3 | `0` (`18000`) | `5` (`79000`) | `97000` | **Sí** | `97000 > -Infinity` → `mejorSuma = 97000`, `mejorPar = [18000, 79000]`; `izq++` (`izq = 1`) |
+| 4 | `1` (`26000`) | `5` (`79000`) | `105000` | No (`> 100000`) | Excede presupuesto → `der--` (`der = 4`) |
+| 5 | `1` (`26000`) | `4` (`45000`) | `71000` | **Sí** | `71000 <= 97000` (no mejora `mejorSuma`); `izq++` (`izq = 2`) |
+| 6 | `2` (`35000`) | `4` (`45000`) | `80000` | **Sí** | `80000 <= 97000` (no mejora `mejorSuma`); `izq++` (`izq = 3`) |
+| 7 | `3` (`42000`) | `4` (`45000`) | `87000` | **Sí** | `87000 <= 97000` (no mejora `mejorSuma`); `izq++` (`izq = 4`) |
+| Fin | `4` | `4` | — | Condición `izq < der` falsa | Termina el ciclo en 7 pasos y retorna `[18000, 79000]` |
+
+- **Resultado final:** `[18000, 79000]` → **Filtros de papel x100** (`$18.000`) + **Origen Huila 1 kg** (`$79.000`) = **`$97.000`**.               
+
+
+
+### 9. Clasificación de complejidad — MiniReto 11 (Racha de ventas y presupuesto)
+
+| Función | Complejidad temporal | Complejidad espacial adicional | Enfoque y detalle del costo |
+| :--- | :---: | :---: | :--- |
+| `mejorSemanaBruta(dias, k)` | $O(n \cdot k)$ | $O(1)$ | Suma $(n - k + 1)$ bloques de tamaño $k$ desde cero (si $k \propto n$, llega a $O(n^2)$) |
+| `mejorSemana(dias, k)` | $O(n)$ | $O(1)$ | Calcula la primera ventana de $k$ días y luego desliza en $O(1)$ por paso (`+entra -sale`) |
+| `parMasCercano(precios, presupuesto)` | $O(n \log n)$ *(o $O(n)$ ya ordenado)* | $O(n)$ *(o $O(1)$ in-place ya ordenado)* | Ordenar precios toma $O(n \log n)$ (y copia en $O(n)$); los dos punteros recorren en $O(n)$ |
+
+- **Costo de ordenar en `parMasCercano`:** Aunque el recorrido con dos punteros realiza como máximo $n - 1$ movimientos ($O(n)$), ordenar el arreglo de precios de menor a mayor toma $O(n \log n)$ y domina el tiempo total cuando la entrada no viene preordenada. Si el arreglo ya está ordenado y no se duplica, el costo baja a $O(n)$ en tiempo y $O(1)$ en espacio adicional.
+- **Ventana deslizante vs. fuerza bruta:** `mejorSemana` mantiene un tiempo estrictamente lineal en $n$ independientemente de $k$, evitando repetir $k$ sumas en cada día como hace `mejorSemanaBruta`.
