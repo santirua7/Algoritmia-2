@@ -1,4 +1,3 @@
-const { performance } = require("perf_hooks");
 const { catalogo } = require("./catalogo");
 const { ventas, ventasDiarias } = require("./datos");
 const {

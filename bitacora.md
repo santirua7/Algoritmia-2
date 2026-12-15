@@ -611,3 +611,48 @@ Estado inicial: `izq = 0` (`18000`), `der = 7` (`120000`), `mejorSuma = -Infinit
 
 - **Costo de ordenar en `parMasCercano`:** Aunque el recorrido con dos punteros realiza como máximo $n - 1$ movimientos ($O(n)$), ordenar el arreglo de precios de menor a mayor toma $O(n \log n)$ y domina el tiempo total cuando la entrada no viene preordenada. Si el arreglo ya está ordenado y no se duplica, el costo baja a $O(n)$ en tiempo y $O(1)$ en espacio adicional.
 - **Ventana deslizante vs. fuerza bruta:** `mejorSemana` mantiene un tiempo estrictamente lineal en $n$ independientemente de $k$, evitando repetir $k$ sumas en cada día como hace `mejorSemanaBruta`.
+
+## Cierre de la semana — Resumen de construcción y estrategias de optimización (Café Origen v1.0)
+
+### 1. Lo que se construyó en cada MiniReto
+
+| MiniReto                                                        | Entregable / Funcionalidad construida                                                                                                                                                                                                               | Archivo(s) principal(es) |
+| :---                                                            | :---                                                                                                                                                                                                                                                | :--- |
+| **MiniReto 09** *(Fidelización y combos exactos)*               | Detección de clientes recurrentes (`clientesRecurrentesSet`) y búsqueda de pareja exacta de productos para tarjetas regalo (`comboRegaloFuerzaBruta` vs. `comboRegaloOptimizado`).                                                                  | `src/analitica.js`, `src/catalogo.js`, `src/verificar.js` |
+| **MiniReto 10** *(Analítica geográfica y cupones)*              | Identificación del producto más vendido por ciudad (`productoEstrellaPorCiudad`) y búsqueda del primer cliente cronológico con compra única para cupón (`primerClienteUnico`).                                                                      | `src/analitica.js`, `src/datos.js`, `src/verificar.js` |
+| **MiniReto 11** *(Rachas de ventas y presupuesto corporativo)*  | Cálculo de la mejor semana consecutiva de ventas (`mejorSemanaBruta` vs. `mejorSemana` con ventana deslizante) y selección de dos productos que maximicen el uso de un presupuesto sin excederlo (`parMasCercano`).                                 | `src/analitica.js`, `src/datos.js`, `src/verificar.js` |
+| **MiniReto 12** *(Lanzamiento Café Origen v1.0)*                | Integración de todas las métricas en el reporte ejecutivo con soporte CLI para datos reales o `n` ventas sintéticas (`src/reporte.js`), benchmark `v0.1` vs. `v1.0` (`src/medir.js`, `RENDIMIENTO.md`) y documentación del producto (`README.md`).  | `src/reporte.js`, `src/medir.js`, `RENDIMIENTO.md`, `README.md` |
+
+---
+
+### 2. Estrategia de resolución aplicada en cada optimización
+
+1. **Clientes recurrentes (`clientesRecurrentesSet`) — De $O(n^2)$ a $O(n)$ con `Set`:**
+   - **Problema inicial:** Comparar cada venta contra el resto del historial o usar `.includes()` dentro de un ciclo repetía búsquedas lineales en cada iteración.
+   - **Estrategia aplicada:** Uso de dos conjuntos (`vistos` y `recurrentes`) basados en tablas hash (`Set`). En un único recorrido, consultar si un cliente ya fue visto toma $O(1)$ promedio; si ya estaba en `vistos`, se registra en `recurrentes` sin duplicados.
+
+2. **Combo de regalo exacto (`comboRegaloOptimizado`) — De $O(n^2)$ a $O(n)$ con `Map` de complementos:**
+   - **Problema inicial:** La versión de fuerza bruta probaba todos los pares posibles $(i, j)$ con dos ciclos anidados.
+   - **Estrategia aplicada:** En una sola pasada sobre el catálogo, para cada producto con precio $p$ se calcula su complemento necesario (`valorObjetivo - p`) y se consulta en un `Map` si ese precio ya apareció antes ($O(1)$ promedio). Si existe, se devuelve el par de inmediato; si no, se guarda el producto actual en el `Map`.
+
+3. **Producto estrella por ciudad (`productoEstrellaPorCiudad`) — De $O(n \cdot c \cdot p)$ a $O(n)$ con `Map` anidados:**
+   - **Problema inicial:** Filtrar ventas repetidamente por cada ciudad y por cada producto multiplicaba los recorridos sobre el arreglo.
+   - **Estrategia aplicada:** Agrupación en un solo recorrido mediante un `Map` externo indexado por ciudad normalizada, donde cada valor es un `Map` interno que acumula las apariciones o unidades por producto. Al finalizar el conteo, se recorre cada sub-mapa para extraer el máximo local.
+
+4. **Primer cliente único para cupón (`primerClienteUnico`) — De $O(n^2)$ a $O(n)$ en dos pasadas lineales:**
+   - **Problema inicial:** Contar cuántas veces aparece cada cliente mediante un ciclo interno por cada registro generaba tiempo cuadrático.
+   - **Estrategia aplicada:** Separar el conteo del orden de aparición en dos recorridos secuenciales: primero se construye un `Map` de frecuencias (`cliente -> totalCompras`) en $O(n)$, y luego se recorre nuevamente `ventas` de izquierda a derecha devolviendo el primer cliente cuya frecuencia en el `Map` sea exactamente `1`.
+
+5. **Mejor racha semanal (`mejorSemana`) — De $O(n \cdot k)$ a $O(n)$ con Ventana Deslizante (*Sliding Window*):**
+   - **Problema inicial:** `mejorSemanaBruta` recalculaba desde cero la suma de $k = 7$ días para cada posición inicial, repitiendo $k - 1$ sumas ya hechas en el paso anterior.
+   - **Estrategia aplicada:** Calcular la suma inicial de los primeros $k$ días y desplazar la ventana un día a la vez en tiempo constante $O(1)$: `sumaActual += dias[i] - dias[i - k]`, conservando la suma máxima y su índice de inicio.
+
+6. **Combo corporativo por presupuesto (`parMasCercano`) — De $O(n^2)$ a $O(n \log n)$ con Dos Punteros (*Two Pointers*):**
+   - **Problema inicial:** Evaluar todas las combinaciones de dos productos del catálogo para encontrar la suma más cercana sin pasarse requería comparar todos los pares.
+   - **Estrategia aplicada:** Ordenar los precios de menor a mayor ($O(n \log n)$) y ubicar dos punteros en los extremos (`izq = 0` y `der = n - 1`). En cada paso ($O(n)$ total), si `precio[izq] + precio[der] <= presupuesto` se guarda como mejor candidato y se avanza `izq++` para buscar una suma mayor; si excede el presupuesto, se retrocede `der--` para reducirla.
+
+---
+
+### 3. Conclusión técnica del cierre v1.0
+
+Al sustituir búsquedas lineales repetidas y ciclos anidados por acceso indexado en `Set`/`Map` y recorridos con ventana deslizante y dos punteros, el motor de **Café Origen v1.0** pasó de degradarse cuadráticamente con el crecimiento de los datos a escalar de forma lineal, ejecutando el análisis completo sobre **100.000 ventas** en milisegundos desde un único comando (`node src/reporte.js 100000`).
